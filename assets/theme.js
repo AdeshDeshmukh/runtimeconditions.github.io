@@ -85,8 +85,12 @@
       }
     });
     system.addEventListener("change", update);
-    links.appendChild(slider);
-    links.appendChild(button);
+    // The theme controls sit between the page links and the GitHub and Slack icons.
+    const social = links.querySelector(".social-link");
+    const controls = document.createElement("span");
+    controls.className = "theme-controls";
+    controls.append(slider, button);
+    links.insertBefore(controls, social);
     update();
   });
 })();
