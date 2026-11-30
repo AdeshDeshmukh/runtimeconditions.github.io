@@ -4,6 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Extensions | Runtime Conditions</title>
+    <meta name="description" content="How Runtime Conditions extensions define condition kinds, interface types, fields, and schemas." />
+    <link rel="canonical" href="https://runtimeconditions.io/extensions.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Extensions | Runtime Conditions" />
+    <meta property="og:description" content="How Runtime Conditions extensions define condition kinds, interface types, fields, and schemas." />
+    <meta property="og:url" content="https://runtimeconditions.io/extensions.html" />
+    <meta property="og:image" content="https://runtimeconditions.io/assets/runtime-conditions-in-a-nutshell.jpg" />
     <link rel="icon" type="image/svg+xml" href="assets/runtime-conditions-icon.svg" />
     <link rel="stylesheet" href="assets/styles.css" />
     <script src="assets/theme.js"></script>
@@ -49,6 +56,7 @@
 
         <section class="section">
           <h2>What an extension owns</h2>
+          <p class="short">Note: short extension IDs ending in <code>:v1alpha2</code> are canonical identifier URIs; the HTTP-dereferenceable YAML definition lives at <code>.../v1alpha2/runtimeconditions.extension.yaml</code>.</p>
           <p class="short">An extension is a YAML definition. These are the parts it can have, and each one is a word in a profile: <code>cache</code> is a kind, <code>key_value</code> is an interface type, and <code>redis</code> is a field value.</p>
           <div class="table-wrap">
             <table>

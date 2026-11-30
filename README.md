@@ -5,20 +5,19 @@ project. The repositories in this organization are split for hands-on usability,
 review, demos, and implementation feedback. They are not intended to present
 Runtime Conditions as a standalone foundation or competing project.
 
-Start here: https://runtimeconditions.github.io/
+Start here: https://runtimeconditions.io/
 
 ## Purpose
 
 This repository contains the static public guide for Runtime Conditions. It is
-intended to publish at the organization GitHub Pages root:
+intended to publish at:
 
 ```text
-https://runtimeconditions.github.io/
+https://runtimeconditions.io/
 ```
 
-GitHub Pages serves an organization site from a repository named
-`runtimeconditions.github.io`. The current site is plain HTML, CSS, and
-JavaScript copied from the original monorepo `site/` directory.
+The current site is plain HTML, CSS, and JavaScript copied from the original
+monorepo `site/` directory.
 
 ## Local Preview
 
