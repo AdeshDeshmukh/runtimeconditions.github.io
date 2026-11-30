@@ -166,8 +166,10 @@ a:hover {
   border: 0;
 }
 
-/* Links that leave the site open in a new tab and carry a small arrow. */
-a[target="_blank"]:not(.social-link)::after {
+/* Links in the top bar and footer that leave the site carry a small arrow.
+   Links in the page body do not, so the arrow never breaks a line of text. */
+.site-header a[target="_blank"]:not(.social-link)::after,
+.footer a[target="_blank"]:not(.social-link)::after {
   content: "";
   content: "" / " (opens in a new tab)";
   display: inline-block;
