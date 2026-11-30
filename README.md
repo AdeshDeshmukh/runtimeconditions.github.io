@@ -10,13 +10,12 @@ Start here: https://runtimeconditions.io/
 ## Purpose
 
 This repository contains the static public guide for Runtime Conditions. It is
-published via GitHub Pages with the custom domain configured in `CNAME`:
+intended to publish at:
 
 ```text
 https://runtimeconditions.io/
 ```
 
-(`https://runtimeconditions.github.io/` redirects to `https://runtimeconditions.io/`.)
 The current site is plain HTML, CSS, and JavaScript copied from the original
 monorepo `site/` directory.
 
@@ -24,6 +23,13 @@ monorepo `site/` directory.
 
 Open `index.html` directly in a browser, or serve this directory with any static
 file server.
+
+## Pull Request Previews
+
+Maintainers can comment `/preview` on a pull request to get a temporary public
+link to the site as that pull request would publish it. The link stays up for 30
+minutes, or for a chosen time with `/preview 60` (up to 120 minutes), and then
+closes. Only people with write access to this repository can start a preview.
 
 ## Related Repositories
 

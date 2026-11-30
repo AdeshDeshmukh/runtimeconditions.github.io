@@ -1102,11 +1102,6 @@ td.cmds {
 }
 
 /* Brightness slider: sets the dark level in the dark theme and the light level in the light theme. */
-.theme-toggle-label {
-  font-weight: 600;
-  line-height: 1;
-}
-
 .theme-level {
   display: inline-block;
   width: 72px;
