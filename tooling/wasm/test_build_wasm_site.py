@@ -12,6 +12,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import urllib.error
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -197,8 +198,11 @@ class BuildTests(unittest.TestCase):
         )
         output = Path(tempfile.mkdtemp())
         with github.patch():
-            published = build.build(output, [GO, LATER], {"go": "v1.1.0"})
-        self.assertEqual(published, {"go": ["v1.1.0", "v1.0.0"], "rust": []})
+            outcome = build.build(output, [GO, LATER], {"go": "v1.1.0"})
+        self.assertEqual(outcome, {
+            "go": {"published": ["v1.1.0", "v1.0.0"], "error": None, "kept": False},
+            "rust": {"published": [], "error": None, "kept": False},
+        })
         root = output / "wasm"
         self.assertEqual((root / "go/latest/go-rc-profiler.wasm").read_bytes(), b"\0asmv1.1.0")
         self.assertEqual((root / "go/v1.0.0/go-rc-profiler.wasm").read_bytes(), b"\0asmv1.0.0")
@@ -213,6 +217,132 @@ class BuildTests(unittest.TestCase):
         (output / "wasm").mkdir()
         with self.assertRaisesRegex(ValueError, "already exists"):
             build.build(output, [GO], {})
+
+
+class IsolationTests(unittest.TestCase):
+    """A problem with one profiler's releases only affects that profiler."""
+
+    def setUp(self):
+        patcher = mock.patch.object(build, "RETRY_SECONDS", 0)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def github(self, *, broken_rust=None):
+        rust_tag = "v0.2.0"
+        archives = {url(GO, "v1.0.0"): tarball(module_files("v1.0.0"))}
+        checksums = {}
+        if broken_rust == "checksum":
+            archives[url(LATER, rust_tag)] = tarball({"rust-rc-profiler.wasm": b"new"})
+            checksums[url(LATER, rust_tag, "SHA256SUMS")] = f"{'0' * 64}  {build.archive_name(LATER, rust_tag)}\n"
+        github = GitHub({GO["repository"]: [release(GO, "v1.0.0")], LATER["repository"]: [release(LATER, rust_tag)]},
+                        archives, checksums)
+        if broken_rust == "unreachable":
+            original = github.api
+
+            def api(path):
+                if LATER["repository"] in path:
+                    raise urllib.error.URLError("connection refused")
+                return original(path)
+
+            github.api = api
+        return github
+
+    def previous_tree(self):
+        previous = Path(tempfile.mkdtemp()) / "wasm"
+        (previous / "rust" / "v0.1.0").mkdir(parents=True)
+        (previous / "rust" / "v0.1.0" / "rust-rc-profiler.wasm").write_bytes(b"published before")
+        (previous / "go" / "v0.9.0").mkdir(parents=True)
+        (previous / "go" / "v0.9.0" / "go-rc-profiler.wasm").write_bytes(b"old go")
+        return previous
+
+    def test_a_failing_profiler_does_not_stop_the_others(self):
+        for broken in ("checksum", "unreachable"):
+            with self.subTest(broken), self.github(broken_rust=broken).patch():
+                output = Path(tempfile.mkdtemp())
+                outcome = build.build(output, [GO, LATER], {})
+                self.assertEqual(outcome["go"]["published"], ["v1.0.0"])
+                self.assertTrue(outcome["rust"]["error"])
+                self.assertFalse(outcome["rust"]["kept"])
+                self.assertTrue((output / "wasm/go/latest/go-rc-profiler.wasm").is_file())
+                self.assertFalse((output / "wasm/rust").exists())
+
+    def test_a_failing_profiler_keeps_the_files_it_published_before(self):
+        previous = self.previous_tree()
+        with self.github(broken_rust="checksum").patch():
+            output = Path(tempfile.mkdtemp())
+            outcome = build.build(output, [GO, LATER], {}, previous)
+        self.assertTrue(outcome["rust"]["kept"])
+        self.assertEqual((output / "wasm/rust/v0.1.0/rust-rc-profiler.wasm").read_bytes(), b"published before")
+        # A profiler that built is published fresh, not merged with what was there before.
+        self.assertFalse((output / "wasm/go/v0.9.0").exists())
+        self.assertTrue((output / "wasm/go/v1.0.0/go-rc-profiler.wasm").is_file())
+
+    def test_the_release_that_asked_for_the_build_must_still_publish(self):
+        with self.github(broken_rust="checksum").patch(), self.assertRaisesRegex(ValueError, "does not match"):
+            build.build(Path(tempfile.mkdtemp()), [GO, LATER], {"rust": "v0.2.0"}, self.previous_tree())
+
+    def test_a_profiler_is_never_left_half_published(self):
+        # The newer release verifies, the older one does not: nothing of the profiler is published.
+        tags = ["v1.0.0", "v1.1.0"]
+        github = GitHub({GO["repository"]: [release(GO, tag) for tag in tags]},
+                        {url(GO, tag): tarball(module_files(tag)) for tag in tags},
+                        {url(GO, "v1.0.0", "checksums.txt"): f"{'0' * 64}  {build.archive_name(GO, 'v1.0.0')}\n"})
+        with github.patch():
+            output = Path(tempfile.mkdtemp())
+            outcome = build.build(output, [GO], {})
+        self.assertTrue(outcome["go"]["error"])
+        self.assertFalse((output / "wasm").exists())
+
+
+class SizeTests(unittest.TestCase):
+    def test_a_wasm_tree_over_the_size_limit_fails_the_build(self):
+        github = GitHub({GO["repository"]: [release(GO, "v1.0.0")]}, {url(GO, "v1.0.0"): tarball(module_files("v1.0.0"))})
+        with github.patch(), mock.patch.object(build, "SIZE_LIMIT", 10), self.assertRaisesRegex(ValueError, "1 GB limit"):
+            build.build(Path(tempfile.mkdtemp()), [GO], {})
+        with github.patch():
+            build.build(Path(tempfile.mkdtemp()), [GO], {})
+
+
+class RetryTests(unittest.TestCase):
+    def setUp(self):
+        patcher = mock.patch.object(build, "RETRY_SECONDS", 0)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    @staticmethod
+    def failing(*errors):
+        calls = []
+
+        def request():
+            calls.append(1)
+            if len(calls) <= len(errors):
+                raise errors[len(calls) - 1]
+            return "answer"
+
+        return request, calls
+
+    @staticmethod
+    def http(code):
+        return urllib.error.HTTPError("https://api.github.com/x", code, "error", {}, None)
+
+    def test_rate_limits_server_errors_and_network_failures_are_retried(self):
+        request, calls = self.failing(self.http(503), urllib.error.URLError("reset"))
+        self.assertEqual(build.retried(request), "answer")
+        self.assertEqual(len(calls), 3)
+        request, calls = self.failing(self.http(429))
+        self.assertEqual(build.retried(request), "answer")
+
+    def test_a_missing_page_is_not_retried(self):
+        request, calls = self.failing(self.http(404))
+        with self.assertRaises(urllib.error.HTTPError):
+            build.retried(request)
+        self.assertEqual(len(calls), 1)
+
+    def test_it_gives_up_after_the_last_attempt(self):
+        request, calls = self.failing(*[TimeoutError("slow")] * build.ATTEMPTS)
+        with self.assertRaises(TimeoutError):
+            build.retried(request)
+        self.assertEqual(len(calls), build.ATTEMPTS)
 
 
 if __name__ == "__main__":

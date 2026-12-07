@@ -31,6 +31,16 @@ link to the site as that pull request would publish it. The link stays up for 30
 minutes, or for a chosen time with `/preview 60` (up to 120 minutes), and then
 closes. Only people with write access to this repository can start a preview.
 
+## WebAssembly Profilers
+
+`https://runtimeconditions.io/wasm/` serves the WebAssembly release builds of
+the Runtime Conditions profilers, so pages on this site, or on any other, can
+load them. It holds nothing else: no page of its own, only release files.
+GitHub Pages serves them with `Access-Control-Allow-Origin: *`.
+
+Only the five newest stable releases of each profiler are served, because GitHub
+Pages caps a published site at 1 GB; older releases remain on GitHub Releases. 
+
 ## Related Repositories
 
 - `runtimeconditions/spec` - specification drafts, whitepaper, and guides.

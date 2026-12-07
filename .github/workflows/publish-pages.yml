@@ -7,6 +7,9 @@ on:
   repository_dispatch:
     types:
       - extensions-updated
+      # A profiler's release workflow sends this after publishing a release
+      # with a WebAssembly build, with {"profiler": <id>, "tag": <tag>}.
+      - wasm-release-published
   workflow_dispatch:
 
 permissions:
@@ -46,12 +49,65 @@ jobs:
           mkdir -p _site
           for item in * .[!.]* ..?*; do
             case "$item" in
-              _site|extensions-src|.github|.git) continue ;;
+              _site|extensions-src|tooling|.github|.git) continue ;;
             esac
             [ -e "$item" ] || continue
             cp -r "$item" _site/
           done
           python extensions-src/tooling/common/build_extensions_site.py --output _site
+
+      # /wasm/ is built on its own, so a problem with it never holds up the
+      # rest of the site. The last /wasm/ tree that built is kept in the
+      # Actions cache: a profiler whose releases fail keeps its files from it,
+      # and if the whole step fails, the site deploys with that tree as it was.
+      - name: Restore the last /wasm/ tree that built
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: _wasm-last
+          key: wasm-releases-${{ github.run_id }}
+          restore-keys: wasm-releases-
+
+      - name: Build the WebAssembly profiler releases
+        id: wasm
+        # Only a build asked for by a release may fail the deploy, so that the
+        # release is never silently missing. Otherwise this step only warns.
+        continue-on-error: ${{ github.event.action != 'wasm-release-published' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event.action }}
+          PROFILER: ${{ github.event.client_payload.profiler }}
+          TAG: ${{ github.event.client_payload.tag }}
+        run: |
+          python -m unittest tooling/wasm/test_build_wasm_site.py
+          expect=()
+          if [ "$EVENT" = wasm-release-published ]; then expect=(--expect "$PROFILER=$TAG"); fi
+          python tooling/wasm/build_wasm_site.py --output _wasm --previous _wasm-last/wasm "${expect[@]}"
+
+      - name: Add /wasm/ to the site
+        id: add-wasm
+        env:
+          OUTCOME: ${{ steps.wasm.outcome }}
+        run: |
+          if [ "$OUTCOME" = success ]; then
+            if [ -d _wasm/wasm ]; then
+              cp -R _wasm/wasm _site/wasm
+              rm -rf _wasm-last && mkdir _wasm-last && cp -R _wasm/wasm _wasm-last/wasm
+              echo "save=true" >> "$GITHUB_OUTPUT"
+            fi
+          elif [ -d _wasm-last/wasm ]; then
+            cp -R _wasm-last/wasm _site/wasm
+            echo "::warning title=WebAssembly releases::The /wasm/ build failed, so the site keeps the /wasm/ tree of the last build that worked."
+          else
+            echo "::warning title=WebAssembly releases::The /wasm/ build failed and no earlier /wasm/ tree is cached, so this deploy has no /wasm/."
+          fi
+
+      - name: Keep this /wasm/ tree for later builds
+        if: steps.add-wasm.outputs.save == 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: _wasm-last
+          key: wasm-releases-${{ hashFiles('_wasm-last/**') }}
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
