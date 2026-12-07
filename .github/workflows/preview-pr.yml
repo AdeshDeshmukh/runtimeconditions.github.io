@@ -141,6 +141,16 @@ jobs:
           path: extensions-src
           persist-credentials: false
 
+      # /wasm/ is built by the copy of the builder on main, because this
+      # workflow never runs code from the pull request.
+      - name: Check out the WebAssembly release builder from main
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: site-main
+          sparse-checkout: tooling/wasm
+          persist-credentials: false
+
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
@@ -154,12 +164,24 @@ jobs:
           mkdir -p _site
           for item in * .[!.]* ..?*; do
             case "$item" in
-              _site|extensions-src|.github|.git) continue ;;
+              _site|extensions-src|site-main|tooling|.github|.git) continue ;;
             esac
             [ -e "$item" ] || continue
             cp -r "$item" _site/
           done
           python extensions-src/tooling/common/build_extensions_site.py --output _site
+
+      - name: Add the WebAssembly profiler releases at /wasm/
+        # A problem with /wasm/ never stops a preview of the rest of the site.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f site-main/tooling/wasm/build_wasm_site.py ]; then
+            python site-main/tooling/wasm/build_wasm_site.py --output _site
+          else
+            echo "main has no WebAssembly release builder yet, so the preview has no /wasm/"
+          fi
 
       - name: Serve the site and open a temporary public link
         run: |

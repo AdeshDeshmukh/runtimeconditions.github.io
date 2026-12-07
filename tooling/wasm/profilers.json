@@ -1,0 +1,18 @@
+{
+  "profilers": [
+    {
+      "id": "go",
+      "repository": "runtimeconditions/go-rc-profiler",
+      "archive": "go-rc-profiler_{tag}_js_wasm.tar.gz",
+      "checksums": "checksums.txt",
+      "module": "go-rc-profiler.wasm"
+    },
+    {
+      "id": "python",
+      "repository": "runtimeconditions/python-rc-profiler",
+      "archive": "runtimeconditions-profiler-{version}-wasm.tgz",
+      "checksums": "WASM-SHA256SUMS",
+      "module": "pyodide.asm.wasm"
+    }
+  ]
+}
