@@ -157,7 +157,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install prerequisites
-        run: python -m pip install --disable-pip-version-check -r extensions-src/tooling/smithy-runtime-conditions/requirements.txt
+        run: python -m pip install --disable-pip-version-check --no-deps -r extensions-src/tooling/common/requirements.txt
 
       - name: Assemble site, the pull request's pages plus the extensions catalog
         run: |
