@@ -39,7 +39,11 @@ load them. It holds nothing else: no page of its own, only release files.
 GitHub Pages serves them with `Access-Control-Allow-Origin: *`.
 
 Only the five newest stable releases of each profiler are served, because GitHub
-Pages caps a published site at 1 GB; older releases remain on GitHub Releases. 
+Pages caps a published site at 1 GB; older releases remain on GitHub Releases.
+
+`https://runtimeconditions.io/maven/` mirrors the generated Java binding packages
+from Maven Central, which sends no CORS headers, for the Java profiler's
+WebAssembly build; it keeps each package's ten newest releases.
 
 ## Related Repositories
 

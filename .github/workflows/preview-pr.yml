@@ -183,6 +183,16 @@ jobs:
             echo "main has no WebAssembly release builder yet, so the preview has no /wasm/"
           fi
 
+      - name: Add the Java binding mirror at /maven/
+        # Like /wasm/, built by main's copy, and never stopping a preview.
+        continue-on-error: true
+        run: |
+          if [ -f site-main/tooling/wasm/mirror_maven.py ]; then
+            python site-main/tooling/wasm/mirror_maven.py --output _site
+          else
+            echo "main has no Maven mirror yet, so the preview has no /maven/"
+          fi
+
       - name: Serve the site and open a temporary public link
         run: |
           set -euo pipefail
