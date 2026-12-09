@@ -13,6 +13,13 @@
       "archive": "runtimeconditions-profiler-{version}-wasm.tgz",
       "checksums": "WASM-SHA256SUMS",
       "module": "pyodide.asm.wasm"
+    },
+    {
+      "id": "java",
+      "repository": "runtimeconditions/java-rc-profiler",
+      "archive": "rc-profiler-java_{version}_wasm.tar.gz",
+      "checksums": "WASM-SHA256SUMS",
+      "module": "rc-profiler-java.js.wasm"
     }
   ]
 }

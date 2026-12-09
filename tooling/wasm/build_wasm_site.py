@@ -46,9 +46,9 @@ PROFILER_ID = re.compile(r"^[a-z][a-z0-9-]*$")
 REPOSITORY = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")
 FILE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 # Releases kept per profiler, and the most /wasm/ may hold: GitHub Pages caps a
-# published site at 1 GB, and the rest of the site needs room too.
+# published site at 1 GB, and the rest of the site, /maven/ included, needs room too.
 KEEP = 5
-SIZE_LIMIT = 900 * 1000 * 1000
+SIZE_LIMIT = 850 * 1000 * 1000
 FIELDS = ("id", "repository", "archive", "checksums", "module")
 # Attempts per request, and the wait before the first retry, doubled each time.
 ATTEMPTS = 3
