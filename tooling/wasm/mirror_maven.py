@@ -48,11 +48,15 @@ VERSION = re.compile(r"^[0-9][A-Za-z0-9._-]*$")
 ARTIFACT_ERRORS = (OSError, ValueError, KeyError, zipfile.BadZipFile)
 
 
+# Seconds per request. The files are small, so a request that takes longer has stalled.
+TIMEOUT = 30
+
+
 def fetch(url):
     request = urllib.request.Request(url, headers={"User-Agent": "runtimeconditions-site"})
 
     def read():
-        with urllib.request.urlopen(request, timeout=120) as response:
+        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
             return response.read()
 
     return retried(read)

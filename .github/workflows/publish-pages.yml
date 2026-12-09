@@ -11,6 +11,10 @@ on:
       # with a WebAssembly build, with {"profiler": <id>, "tag": <tag>}.
       - wasm-release-published
   workflow_dispatch:
+  # Daily, so /maven/ picks up binding releases once Maven Central has them:
+  # extensions-updated arrives before the upload and Central's sync.
+  schedule:
+    - cron: '17 3 * * *'
 
 permissions:
   contents: read
@@ -112,8 +116,8 @@ jobs:
       # /maven/ mirrors the Java binding jars from Maven Central, which sends no
       # CORS headers, for the Java profiler's WebAssembly build. Like /wasm/, it
       # is built on its own: an artifact that fails keeps its files from the
-      # last tree that built, and if the whole step fails the site deploys with
-      # that tree as it was.
+      # last tree that built, and if the whole step fails or times out the site
+      # deploys with that tree as it was.
       - name: Restore the last /maven/ tree that built
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -124,6 +128,10 @@ jobs:
       - name: Mirror the Java binding packages
         id: maven
         continue-on-error: true
+        # Well inside the job's 5 minutes, so a stalled Maven Central fails
+        # this step, and the site deploys with the last /maven/ tree, rather
+        # than cancelling the whole job.
+        timeout-minutes: 2
         run: |
           python -m unittest tooling/wasm/test_mirror_maven.py
           python tooling/wasm/mirror_maven.py --output _maven --previous _maven-last/maven
