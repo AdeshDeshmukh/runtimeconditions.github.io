@@ -1129,3 +1129,111 @@ td.cmds {
   font-size: 14px;
   line-height: 1.6;
 }
+
+.playground {
+  width: min(100%, 1200px);
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 64px) clamp(14px, 4vw, 40px);
+}
+
+.playground-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.playground-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.playground label {
+  font-weight: 650;
+}
+
+.playground input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.playground-panel {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.playground-panel h2 {
+  margin: 0;
+}
+
+.playground textarea,
+.playground-output {
+  display: block;
+  min-height: 360px;
+  width: 100%;
+  padding: 16px;
+  border: 0;
+  background: var(--code-bg);
+  color: var(--code-ink);
+  font: 13px / 1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.playground textarea {
+  resize: vertical;
+}
+
+.playground :is(textarea, pre):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.playground-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 16px;
+}
+
+.playground-actions button {
+  padding: 10px 16px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.playground-actions button:is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.playground-actions p {
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  .playground-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .playground-output {
+    min-height: 220px;
+  }
+}
