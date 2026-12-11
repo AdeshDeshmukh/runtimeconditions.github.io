@@ -1131,9 +1131,27 @@ td.cmds {
 }
 
 .playground {
-  width: min(100%, 1200px);
+  --code-pane-min: clamp(16rem, 54vh, 35rem);
+  --code-pane-max: clamp(20rem, 70vh, 42rem);
+  width: 100%;
   margin: 0 auto;
-  padding: clamp(24px, 5vw, 64px) clamp(14px, 4vw, 40px);
+  padding: clamp(24px, 5vw, 64px) clamp(14px, 3vw, 40px);
+}
+
+.playground-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+.playground-heading .intro {
+  margin-bottom: 12px;
+}
+
+.playground-introduction {
+  max-width: 760px;
 }
 
 .playground-fields {
@@ -1167,6 +1185,8 @@ td.cmds {
 }
 
 .playground-panel {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -1177,20 +1197,74 @@ td.cmds {
   margin: 0;
 }
 
-.playground textarea,
-.playground-output {
-  display: block;
-  min-height: 360px;
-  width: 100%;
-  padding: 16px;
-  border: 0;
+.playground-editor {
+  position: relative;
+  flex: 1;
+  min-height: var(--code-pane-min);
   background: var(--code-bg);
-  color: var(--code-ink);
-  font: 13px / 1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
-.playground textarea {
-  resize: vertical;
+.playground-editor textarea,
+.playground-highlight,
+.playground-output {
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  color: var(--code-ink);
+  background: var(--code-bg);
+  font: 13px / 1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre;
+  tab-size: 4;
+  font-variant-ligatures: none;
+}
+
+.playground-panel pre code {
+  font: inherit;
+}
+
+.playground-editor textarea,
+.playground-highlight {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.playground-editor textarea {
+  overflow: auto;
+  resize: none;
+}
+
+.playground-highlight {
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.playground-highlight code::after {
+  /* Keep the final blank line aligned with the textarea's caret. */
+  content: "\200b";
+}
+
+.playground-editor.is-highlighted .playground-highlight {
+  display: block;
+}
+
+.playground-editor.is-highlighted textarea {
+  background: transparent;
+  color: transparent;
+  caret-color: var(--code-ink);
+}
+
+.playground-highlight .tok-comment {
+  font-style: normal;
+}
+
+.playground-output {
+  flex: 1;
+  min-height: var(--code-pane-min);
+  max-height: var(--code-pane-max);
+  overflow: auto;
 }
 
 .playground :is(textarea, pre):focus-visible {
@@ -1198,14 +1272,8 @@ td.cmds {
   outline-offset: -3px;
 }
 
-.playground-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 10px 16px;
-}
-
-.playground-actions button {
+.playground-heading button {
+  margin-bottom: 12px;
   padding: 10px 16px;
   border: 1px solid var(--accent);
   border-radius: var(--radius);
@@ -1216,16 +1284,33 @@ td.cmds {
   cursor: pointer;
 }
 
-.playground-actions button:is(:disabled, [aria-disabled="true"]) {
+.playground-heading button:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.65;
   cursor: wait;
 }
 
-.playground-actions p {
-  min-width: 0;
+.playground-feedback p {
   margin: 0;
-  color: var(--muted);
   overflow-wrap: anywhere;
+}
+
+.playground-feedback [role="status"]:not(:empty) {
+  margin-bottom: 16px;
+  color: var(--muted);
+}
+
+.playground-alert:not(:empty) {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid light-dark(#a26d76, #b1868d);
+  border-radius: var(--radius);
+  background: light-dark(#f8f2f3, #2e1f21);
+  color: light-dark(#6a2f39, #eed3d7);
+}
+
+.playground-alert strong {
+  display: block;
+  margin-bottom: 3px;
 }
 
 @media (max-width: 700px) {
@@ -1235,5 +1320,17 @@ td.cmds {
 
   .playground-output {
     min-height: 220px;
+  }
+}
+
+@media (forced-colors: active) {
+  .playground-editor.is-highlighted .playground-highlight {
+    display: none;
+  }
+
+  .playground-editor.is-highlighted textarea {
+    background: Field;
+    color: FieldText;
+    caret-color: auto;
   }
 }

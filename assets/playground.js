@@ -7,7 +7,41 @@ const uriInput = document.querySelector("#workload-uri");
 const inputs = [sourceInput, nameInput, uriInput];
 const button = document.querySelector("#generate-profile");
 const status = document.querySelector("#playground-status");
+const alert = document.querySelector("#playground-error");
 const yaml = document.querySelector("#profile-yaml");
+const sourceCode = document.querySelector("#python-highlight");
+const sourceLayer = sourceCode.parentElement;
+
+if (window.rcSyntax && "ResizeObserver" in window) {
+  const syncScroll = () => {
+    sourceLayer.scrollTop = sourceInput.scrollTop;
+    sourceLayer.scrollLeft = sourceInput.scrollLeft;
+  };
+  const sizeLayer = () => {
+    sourceLayer.style.width = sourceInput.clientWidth + "px";
+    sourceLayer.style.height = sourceInput.clientHeight + "px";
+    syncScroll();
+  };
+  const highlightSource = () => {
+    window.rcSyntax.render(sourceCode, sourceInput.value, "python");
+    sizeLayer();
+  };
+
+  sourceInput.parentElement.classList.add("is-highlighted");
+  sourceInput.addEventListener("input", highlightSource);
+  sourceInput.addEventListener("scroll", syncScroll);
+  new ResizeObserver(sizeLayer).observe(sourceInput);
+  highlightSource();
+}
+
+function showError(title, message) {
+  status.textContent = "";
+  const heading = document.createElement("strong");
+  heading.textContent = title;
+  const detail = document.createElement("p");
+  detail.textContent = message;
+  alert.replaceChildren(heading, detail);
+}
 
 let profiler;
 let generateProfile;
@@ -43,9 +77,10 @@ async function run(submission) {
     });
 
     if (result.error) {
-      status.textContent = result.error;
+      showError("Could not generate a profile", result.error);
     } else {
-      yaml.textContent = result.profile;
+      if (window.rcSyntax) window.rcSyntax.render(yaml, result.profile, "yaml");
+      else yaml.textContent = result.profile;
       status.textContent = "Profile generated.";
     }
   } catch (error) {
@@ -53,8 +88,8 @@ async function run(submission) {
       profiler?.terminate();
       profiler = undefined;
     }
-    const action = loading ? "load the Python profiler" : "generate a profile";
-    status.textContent = `Could not ${action}. ${error.message}`;
+    const title = loading ? "Could not load the Python profiler" : "Could not generate a profile";
+    showError(title, error.message);
   } finally {
     busy = false;
     for (const input of inputs) input.readOnly = false;
@@ -72,6 +107,7 @@ form.addEventListener("submit", (event) => {
   const name = nameInput.value.trim();
   const workloadUri = uriInput.value.trim();
   yaml.textContent = "";
+  alert.replaceChildren();
 
   const missing = [
     [source.trim(), sourceInput, "Enter Python source."],

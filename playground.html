@@ -8,6 +8,7 @@
     <link rel="icon" type="image/svg+xml" href="assets/runtime-conditions-icon.svg" />
     <link rel="stylesheet" href="assets/styles.css" />
     <script src="assets/theme.js"></script>
+    <script src="assets/syntax.js" defer></script>
     <script type="module" src="assets/playground.js"></script>
   </head>
   <body>
@@ -21,9 +22,20 @@
     </header>
 
     <main class="playground">
-      <h1 class="page-title">RC Playground</h1>
-      <p class="intro">I smell specs and YAML here</p>
+      <div class="playground-heading">
+        <div>
+          <h1 class="page-title">RC Playground</h1>
+          <p class="intro">I smell specs and YAML here</p>
+        </div>
+        <button type="submit" id="generate-profile" form="playground-form" disabled>Generate profile</button>
+      </div>
+      <p class="short playground-introduction">Edit the Python example or paste your own Runtime Conditions declarations. Select Generate profile to see the validated YAML.</p>
       <noscript><p>Enable JavaScript to generate a profile in your browser.</p></noscript>
+
+      <div class="playground-feedback">
+        <p id="playground-status" role="status"></p>
+        <div class="playground-alert" id="playground-error" role="alert"></div>
+      </div>
 
       <form id="playground-form">
         <fieldset class="playground-fields">
@@ -40,7 +52,9 @@
           <div class="playground-grid">
             <div class="playground-panel">
               <label class="example-title" for="python-source">Python source (app.py)</label>
-              <textarea id="python-source" required spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">
+              <div class="playground-editor">
+                <pre class="playground-highlight" aria-hidden="true"><code id="python-highlight"></code></pre>
+                <textarea id="python-source" required spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">
 """A small service that keeps its sessions in Redis."""
 
 from runtimeconditions_common_integrations import KeyValue, KeyValueEngine, cache
@@ -63,6 +77,7 @@ cache(
     ),
 )
 </textarea>
+              </div>
             </div>
             <div class="playground-panel">
               <h2 class="example-title" id="yaml-heading">Profile YAML</h2>
@@ -71,10 +86,6 @@ cache(
           </div>
         </fieldset>
 
-        <div class="playground-actions">
-          <button type="submit" id="generate-profile" disabled>Generate profile</button>
-          <p id="playground-status" role="status"></p>
-        </div>
       </form>
     </main>
   </body>

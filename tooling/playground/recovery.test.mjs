@@ -56,6 +56,7 @@ test("a failed binding wheel download can be retried in the same page", { timeou
 
   await page.goto(url);
   const status = page.getByRole("status");
+  const alert = page.getByRole("alert");
   await status.getByText("Ready to generate.", { exact: true }).waitFor({ timeout });
 
   let navigations = 0;
@@ -68,14 +69,26 @@ test("a failed binding wheel download can be retried in the same page", { timeou
   const uri = page.getByLabel("Workload URI");
   const generate = page.getByRole("button", { name: "Generate profile", exact: true });
   const yaml = page.getByRole("region", { name: "Profile YAML" });
-  const editedSource = (await source.inputValue()).replace('"REDIS_URL"', '"SESSION_CACHE_URL"');
+  const editedSource = '# <example> & note\n' +
+    (await source.inputValue()).replace('"REDIS_URL"', '"SESSION_CACHE_URL"');
+  const mirror = page.locator("#python-highlight");
   await source.fill(editedSource);
+  assert.equal(await mirror.textContent(), editedSource);
+  assert.ok(await mirror.locator(".tok-keyword").count());
   await name.fill("session-service");
   await uri.fill("urn:example:session-service");
 
   await generate.click();
   await status.getByText("Profile generated.", { exact: true }).waitFor({ timeout });
   const expected = await yaml.textContent();
+  assert.ok(await yaml.locator(".tok-key").count());
+  const literal = 'key: "true & <example> # data"\n';
+  const rendered = await page.evaluate((literal) => {
+    const code = document.createElement("code");
+    window.rcSyntax.render(code, literal, "yaml");
+    return code.textContent;
+  }, literal);
+  assert.equal(rendered, literal);
   assert.match(expected, /kind: RuntimeConditionsProfile/);
   assert.match(expected, /name: SESSION_CACHE_URL/);
   assert.match(expected, /name: session-service/);
@@ -83,7 +96,8 @@ test("a failed binding wheel download can be retried in the same page", { timeou
 
   failDownload = true;
   await generate.click();
-  await status.getByText(/Could not generate a profile.*HTTP 503/).waitFor({ timeout });
+  await alert.getByText("Could not generate a profile", { exact: true }).waitFor({ timeout });
+  assert.match(await alert.textContent(), /HTTP 503/);
   assert.ok(interruptedDownloads > 0);
   assert.equal(await yaml.textContent(), "");
   assert.equal(await source.inputValue(), editedSource);
@@ -95,6 +109,7 @@ test("a failed binding wheel download can be retried in the same page", { timeou
   await generate.press("Enter");
   await status.getByText("Profile generated.", { exact: true }).waitFor({ timeout });
   assert.equal(await yaml.textContent(), expected);
+  assert.equal(await alert.textContent(), "");
   assert.equal(navigations, 0);
   assert.deepEqual(errors, []);
 });
