@@ -252,6 +252,7 @@ HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + "/todos/1")).b
             <p class="short">The profiler needs to know where the binding jars are. <code>--resolve-build-classpath</code> asks your Maven or Gradle build, which <strong>runs your build</strong>, so it only happens when you ask. Without it, pass the jars with <code>--classpath a.jar:b.jar</code>. The profiler reads your source with the JDK's parser and never compiles or runs it.</p>
           </div>
           <div class="tab-panel" id="tab-python" role="tabpanel" aria-labelledby="tab-button-python">
+            <p class="short"><a href="playground.html">Try Python in RC Playground</a></p>
             <h3>1. Add the packages</h3>
             <p class="short">Install the profiler and the bindings <strong>into the same virtual environment</strong>, because the profiler finds the bindings through that environment. Do not use <code>pipx</code>, which would give it an environment of its own.</p>
             <p class="short">These two are the packages for Common Integrations and Env Configuration. Every extension has packages in all four languages: see the <a href="extensions.html#binding-packages">Binding packages</a> table.</p>

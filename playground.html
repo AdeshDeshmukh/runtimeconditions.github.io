@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RC Playground | Runtime Conditions</title>
+    <meta name="description" content="Turn Python binding declarations into a Runtime Conditions profile in your browser." />
+    <link rel="icon" type="image/svg+xml" href="assets/runtime-conditions-icon.svg" />
+    <link rel="stylesheet" href="assets/styles.css" />
+    <script src="assets/theme.js"></script>
+    <script src="assets/syntax.js" defer></script>
+    <script type="module" src="assets/playground.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="index.html"><img class="brand-logo" src="assets/runtime-conditions-logo.svg" width="165" height="56" alt="Runtime Conditions"></a>
+        <nav class="top-links" aria-label="Top links">
+          <a href="developers.html">Code to profile</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="playground">
+      <div class="playground-heading">
+        <div>
+          <h1 class="page-title">RC Playground</h1>
+          <p class="intro">I smell specs and YAML here</p>
+        </div>
+        <button type="submit" id="generate-profile" form="playground-form" disabled>Generate profile</button>
+      </div>
+      <p class="short playground-introduction">Edit the Python example or paste your own Runtime Conditions declarations. Select Generate profile to see the validated YAML.</p>
+      <noscript><p>Enable JavaScript to generate a profile in your browser.</p></noscript>
+
+      <div class="playground-feedback">
+        <p id="playground-status" role="status"></p>
+        <div class="playground-alert" id="playground-error" role="alert"></div>
+      </div>
+
+      <form id="playground-form">
+        <fieldset class="playground-fields">
+          <div class="playground-grid">
+            <label for="profile-name">
+              Profile name
+              <input id="profile-name" value="my-service" required />
+            </label>
+            <label for="workload-uri">
+              Workload URI
+              <input id="workload-uri" value="https://example.com/my-service" required />
+            </label>
+          </div>
+          <div class="playground-grid">
+            <div class="playground-panel">
+              <label class="example-title" for="python-source">Python source (app.py)</label>
+              <div class="playground-editor">
+                <pre class="playground-highlight" aria-hidden="true"><code id="python-highlight"></code></pre>
+                <textarea id="python-source" required spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">
+"""A small service that keeps its sessions in Redis."""
+
+from runtimeconditions_common_integrations import KeyValue, KeyValueEngine, cache
+from runtimeconditions_env_configuration import (
+    KeyValueConfiguration,
+    KeyValueConfigurationEnvItem,
+    KeyValueConfigurationEnvItemProperty,
+)
+
+cache(
+    KeyValue(engine=KeyValueEngine.REDIS),
+    KeyValueConfiguration(
+        env=[
+            KeyValueConfigurationEnvItem(
+                name="REDIS_URL",
+                property=KeyValueConfigurationEnvItemProperty.URL,
+                required=True,
+            ),
+        ],
+    ),
+)
+</textarea>
+              </div>
+            </div>
+            <div class="playground-panel">
+              <h2 class="example-title" id="yaml-heading">Profile YAML</h2>
+              <pre class="playground-output" role="region" aria-labelledby="yaml-heading" tabindex="0"><code id="profile-yaml"></code></pre>
+            </div>
+          </div>
+        </fieldset>
+
+      </form>
+    </main>
+  </body>
+</html>

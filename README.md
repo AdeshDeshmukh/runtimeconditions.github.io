@@ -24,6 +24,20 @@ monorepo `site/` directory.
 Open `index.html` directly in a browser, or serve this directory with any static
 file server.
 
+## Playground browser test
+
+From the repository root, with Python 3, Node.js 20 or newer, and network access
+to the hosted Python profiler and PyPI:
+
+```sh
+npm ci --prefix tooling/playground
+npm exec --prefix tooling/playground -- playwright install chromium --only-shell
+npm test --prefix tooling/playground
+```
+
+The test serves the site on localhost, interrupts a binding wheel download,
+and checks that retrying generates the expected YAML on the same page.
+
 ## Pull Request Previews
 
 Maintainers can comment `/preview` on a pull request to get a temporary public

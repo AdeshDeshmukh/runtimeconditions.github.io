@@ -1,0 +1,13 @@
+{
+  "name": "runtimeconditions-playground-tests",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}
