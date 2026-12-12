@@ -27,7 +27,7 @@ file server.
 ## Playground browser test
 
 From the repository root, with Python 3, Node.js 20 or newer, and network access
-to the hosted Python profiler and PyPI:
+to the hosted profilers, PyPI and the Go module proxy:
 
 ```sh
 npm ci --prefix tooling/playground
@@ -36,7 +36,7 @@ npm test --prefix tooling/playground
 ```
 
 The test serves the site on localhost, interrupts a binding wheel download,
-and checks that retrying generates the expected YAML on the same page.
+and checks that retrying generates the expected YAML on the same page. It also\nchecks Go generation and switching between languages.
 
 ## Pull Request Previews
 

@@ -1,37 +1,53 @@
-const profilerUrl = "https://runtimeconditions.io/wasm/python/latest/profiler.js";
-
 const form = document.querySelector("#playground-form");
-const sourceInput = document.querySelector("#python-source");
 const nameInput = document.querySelector("#profile-name");
 const uriInput = document.querySelector("#workload-uri");
-const inputs = [sourceInput, nameInput, uriInput];
 const button = document.querySelector("#generate-profile");
 const status = document.querySelector("#playground-status");
 const alert = document.querySelector("#playground-error");
 const yaml = document.querySelector("#profile-yaml");
-const sourceCode = document.querySelector("#python-highlight");
-const sourceLayer = sourceCode.parentElement;
+const languages = [
+  {
+    id: "python",
+    name: "Python",
+    request: (source) => ({ sources: { "app.py": source }, requirements: [] }),
+  },
+  {
+    id: "go",
+    name: "Go",
+    request: (source) => ({ source, modules: [] }),
+  },
+];
 
-if (window.rcSyntax && "ResizeObserver" in window) {
+for (const language of languages) {
+  const { id } = language;
+  language.tab = document.querySelector("#tab-" + id);
+  language.editor = document.querySelector("#editor-" + id);
+  language.source = document.querySelector("#" + id + "-source");
+  highlightEditor(language.source, document.querySelector("#" + id + "-highlight"), id);
+}
+
+function highlightEditor(source, code, language) {
+  if (!window.rcSyntax || !("ResizeObserver" in window)) return;
+  const layer = code.parentElement;
   const syncScroll = () => {
-    sourceLayer.scrollTop = sourceInput.scrollTop;
-    sourceLayer.scrollLeft = sourceInput.scrollLeft;
+    layer.scrollTop = source.scrollTop;
+    layer.scrollLeft = source.scrollLeft;
   };
   const sizeLayer = () => {
-    sourceLayer.style.width = sourceInput.clientWidth + "px";
-    sourceLayer.style.height = sourceInput.clientHeight + "px";
+    layer.style.width = source.clientWidth + "px";
+    layer.style.height = source.clientHeight + "px";
     syncScroll();
   };
-  const highlightSource = () => {
-    window.rcSyntax.render(sourceCode, sourceInput.value, "python");
+  const render = () => {
+    window.rcSyntax.render(code, source.value, language);
     sizeLayer();
   };
 
-  sourceInput.parentElement.classList.add("is-highlighted");
-  sourceInput.addEventListener("input", highlightSource);
-  sourceInput.addEventListener("scroll", syncScroll);
-  new ResizeObserver(sizeLayer).observe(sourceInput);
-  highlightSource();
+  source.parentElement.classList.add("is-highlighted");
+  source.addEventListener("input", render);
+  source.addEventListener("scroll", syncScroll);
+  new ResizeObserver(sizeLayer).observe(source);
+  render();
 }
 
 function showError(title, message) {
@@ -43,23 +59,26 @@ function showError(title, message) {
   alert.replaceChildren(heading, detail);
 }
 
-let profiler;
-let generateProfile;
+let activeLanguage = languages[0];
 let busy = false;
 
 async function run(submission) {
+  const language = activeLanguage;
+  const inputs = [language.source, nameInput, uriInput];
   busy = true;
+  for (const { tab } of languages) tab.setAttribute("aria-disabled", "true");
   button.setAttribute("aria-disabled", "true");
   for (const input of inputs) input.readOnly = Boolean(submission);
-  let loading = !profiler;
+  let loading = !language.profiler;
 
   try {
     if (loading) {
-      status.textContent = "Loading the Python profiler…";
-      const library = await import(profilerUrl);
-      generateProfile = library.generateProfile;
-      profiler = library.createWorkerProfiler();
-      await profiler.ready;
+      status.textContent = "Loading the " + language.name + " profiler…";
+      const url = "https://runtimeconditions.io/wasm/" + language.id + "/latest/profiler.js";
+      const library = await import(url);
+      language.generateProfile = library.generateProfile;
+      language.profiler = library.createWorkerProfiler();
+      await language.profiler.ready;
       loading = false;
     }
 
@@ -69,11 +88,10 @@ async function run(submission) {
     }
 
     status.textContent = "Generating profile…";
-    const result = await generateProfile({
-      sources: { "app.py": submission.source },
-      requirements: [],
+    const result = await language.generateProfile({
+      ...language.request(submission.source),
       options: { name: submission.name, workloadUri: submission.workloadUri },
-      profiler,
+      profiler: language.profiler,
     });
 
     if (result.error) {
@@ -85,24 +103,59 @@ async function run(submission) {
     }
   } catch (error) {
     if (loading) {
-      profiler?.terminate();
-      profiler = undefined;
+      language.profiler?.terminate();
+      language.profiler = undefined;
     }
-    const title = loading ? "Could not load the Python profiler" : "Could not generate a profile";
+    const title = loading ? "Could not load the " + language.name + " profiler" : "Could not generate a profile";
     showError(title, error.message);
   } finally {
     busy = false;
+    for (const { tab } of languages) tab.removeAttribute("aria-disabled");
     for (const input of inputs) input.readOnly = false;
     button.removeAttribute("aria-disabled");
     button.disabled = false;
-    button.textContent = profiler ? "Generate profile" : "Retry loading profiler";
+    button.textContent = language.profiler ? "Generate profile" : "Retry loading profiler";
   }
+}
+
+function selectLanguage(language) {
+  if (busy || language === activeLanguage) return;
+
+  activeLanguage = language;
+  for (const item of languages) {
+    const selected = item === language;
+    item.tab.setAttribute("aria-selected", String(selected));
+    item.tab.tabIndex = selected ? 0 : -1;
+    item.editor.hidden = !selected;
+    item.source.disabled = !selected;
+  }
+  yaml.textContent = "";
+  alert.replaceChildren();
+  void run();
+}
+
+for (const [index, language] of languages.entries()) {
+  language.tab.addEventListener("click", () => selectLanguage(language));
+  language.tab.addEventListener("keydown", (event) => {
+    const next = {
+      ArrowLeft: (index + languages.length - 1) % languages.length,
+      ArrowRight: (index + 1) % languages.length,
+      Home: 0,
+      End: languages.length - 1,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    if (busy) return;
+    selectLanguage(languages[next]);
+    languages[next].tab.focus();
+  });
 }
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   if (busy) return;
 
+  const sourceInput = activeLanguage.source;
   const source = sourceInput.value;
   const name = nameInput.value.trim();
   const workloadUri = uriInput.value.trim();
@@ -110,7 +163,7 @@ form.addEventListener("submit", (event) => {
   alert.replaceChildren();
 
   const missing = [
-    [source.trim(), sourceInput, "Enter Python source."],
+    [source.trim(), sourceInput, "Enter " + activeLanguage.name + " source."],
     [name, nameInput, "Enter a profile name."],
     [workloadUri, uriInput, "Enter a workload URI."],
   ].find(([value]) => !value);

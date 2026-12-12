@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>RC Playground | Runtime Conditions</title>
-    <meta name="description" content="Turn Python binding declarations into a Runtime Conditions profile in your browser." />
+    <meta name="description" content="Turn Python or Go binding declarations into a Runtime Conditions profile in your browser." />
     <link rel="icon" type="image/svg+xml" href="assets/runtime-conditions-icon.svg" />
     <link rel="stylesheet" href="assets/styles.css" />
     <script src="assets/theme.js"></script>
@@ -29,12 +29,17 @@
         </div>
         <button type="submit" id="generate-profile" form="playground-form" disabled>Generate profile</button>
       </div>
-      <p class="short playground-introduction">Edit the Python example or paste your own Runtime Conditions declarations. Select Generate profile to see the validated YAML.</p>
+      <p class="short playground-introduction">Choose Python or Go and edit the example or paste your own Runtime Conditions declarations. Select Generate profile to see the validated YAML.</p>
       <noscript><p>Enable JavaScript to generate a profile in your browser.</p></noscript>
 
       <div class="playground-feedback">
         <p id="playground-status" role="status"></p>
         <div class="playground-alert" id="playground-error" role="alert"></div>
+      </div>
+
+      <div class="tab-list" role="tablist" aria-label="Language">
+        <button type="button" id="tab-python" role="tab" aria-controls="editor-python" aria-selected="true">Python</button>
+        <button type="button" id="tab-go" role="tab" aria-controls="editor-go" aria-selected="false" tabindex="-1">Go</button>
       </div>
 
       <form id="playground-form">
@@ -50,11 +55,12 @@
             </label>
           </div>
           <div class="playground-grid">
-            <div class="playground-panel">
-              <label class="example-title" for="python-source">Python source (app.py)</label>
-              <div class="playground-editor">
-                <pre class="playground-highlight" aria-hidden="true"><code id="python-highlight"></code></pre>
-                <textarea id="python-source" required spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">
+            <div class="playground-sources">
+              <div class="playground-panel" id="editor-python" role="tabpanel" aria-labelledby="tab-python">
+                <label class="example-title" for="python-source">Python source (app.py)</label>
+                <div class="playground-editor">
+                  <pre class="playground-highlight" aria-hidden="true"><code id="python-highlight"></code></pre>
+                  <textarea id="python-source" required spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">
 """A small service that keeps its sessions in Redis."""
 
 from runtimeconditions_common_integrations import KeyValue, KeyValueEngine, cache
@@ -77,6 +83,35 @@ cache(
     ),
 )
 </textarea>
+                </div>
+              </div>
+              <div class="playground-panel" id="editor-go" role="tabpanel" aria-labelledby="tab-go" hidden>
+                <label class="example-title" for="go-source">Go source (workload.go)</label>
+                <div class="playground-editor">
+                  <pre class="playground-highlight" aria-hidden="true"><code id="go-highlight"></code></pre>
+                  <textarea id="go-source" disabled required spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">
+package main
+
+import (
+	"runtimeconditions.io/x/rc/common"
+	"runtimeconditions.io/x/rc/env"
+)
+
+// The workload depends on a Redis cache whose URL comes from REDIS_URL.
+func init() {
+	_ = common.Cache(
+		common.KeyValue{Engine: &amp;[]common.KeyValueEngine{common.KeyValueEngineRedis}[0]},
+		env.KeyValueConfiguration{
+			Env: env.KeyValueConfigurationEnv{
+				{Name: "REDIS_URL", Property: env.KeyValueConfigurationEnvPropertyUrl},
+			},
+		},
+	)
+}
+
+func main() {}
+</textarea>
+                </div>
               </div>
             </div>
             <div class="playground-panel">

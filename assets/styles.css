@@ -1184,6 +1184,23 @@ td.cmds {
   font: inherit;
 }
 
+.playground .tab-list {
+  margin-bottom: 16px;
+}
+
+.playground .tab-list [aria-disabled="true"] {
+  cursor: wait;
+}
+
+.playground-sources {
+  display: grid;
+  min-width: 0;
+}
+
+.playground-sources [hidden] {
+  display: none;
+}
+
 .playground-panel {
   display: flex;
   flex-direction: column;

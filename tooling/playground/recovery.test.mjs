@@ -113,3 +113,67 @@ test("a failed binding wheel download can be retried in the same page", { timeou
   assert.equal(navigations, 0);
   assert.deepEqual(errors, []);
 });
+
+test("Go generates YAML and language switching preserves each source", { timeout: 240_000 }, async (t) => {
+  const url = await startWebsite(t);
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(url);
+
+  const status = page.getByRole("status");
+  const ready = () => status.getByText("Ready to generate.", { exact: true }).waitFor({ timeout });
+  const generated = () => status.getByText("Profile generated.", { exact: true }).waitFor({ timeout });
+  const pythonTab = page.getByRole("tab", { name: "Python", exact: true });
+  const goTab = page.getByRole("tab", { name: "Go", exact: true });
+  const python = page.getByLabel("Python source (app.py)");
+  const go = page.getByLabel("Go source (workload.go)");
+  const yaml = page.getByRole("region", { name: "Profile YAML" });
+  const button = page.getByRole("button", { name: "Generate profile", exact: true });
+
+  await ready();
+  const pythonSource = "# Keep this Python edit\n" + await python.inputValue();
+  await python.fill(pythonSource);
+  await pythonTab.press("ArrowRight");
+  await ready();
+  assert.equal(await goTab.getAttribute("aria-selected"), "true");
+  assert.ok(await goTab.evaluate((tab) => tab === document.activeElement));
+  assert.ok(await go.isVisible());
+  assert.equal(await python.isVisible(), false);
+
+  const goSource = (await go.inputValue()).replace('"REDIS_URL"', '"GO_CACHE_URL"');
+  await go.fill(goSource.replace("common.Cache(", "common.NotADeclaration("));
+  await button.press("Enter");
+  const alert = page.getByRole("alert");
+  await alert.getByText(/undefined: common.NotADeclaration/).waitFor({ timeout });
+  assert.equal(await yaml.textContent(), "");
+
+  await go.fill(goSource);
+  assert.equal(await page.locator("#go-highlight").textContent(), goSource);
+  await page.getByLabel("Profile name").fill("go-cache");
+  await button.press("Enter");
+  await generated();
+  const profile = await yaml.textContent();
+  assert.match(profile, /kind: RuntimeConditionsProfile/);
+  assert.match(profile, /name: go-cache/);
+  assert.match(profile, /name: GO_CACHE_URL/);
+  assert.equal(await alert.textContent(), "");
+  assert.ok(await button.evaluate((element) => element === document.activeElement));
+
+  await goTab.press("ArrowLeft");
+  await ready();
+  assert.equal(await python.inputValue(), pythonSource);
+  assert.equal(await yaml.textContent(), "");
+  await button.press("Enter");
+  await generated();
+  assert.match(await yaml.textContent(), /name: REDIS_URL/);
+
+  await goTab.click();
+  await ready();
+  assert.equal(await go.inputValue(), goSource);
+  assert.equal(await yaml.textContent(), "");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.deepEqual(errors, []);
+});

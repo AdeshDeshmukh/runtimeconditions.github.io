@@ -53,20 +53,13 @@
     };
   };
 
-  const highlightGo = (raw) => {
-    const protectedTokens = protectTokens(escapeHtml(raw), [
-      [/(`[^`]*`|"[^"\n]*")/g, "tok-string"],
-      [/(\/\/.*)$/gm, "tok-comment"],
-    ]);
-    const highlighted = protectedTokens.text
-      .replace(
-        /\b(package|import|func|type|struct|return|if|else|defer|var|const|nil|for|range)\b/g,
-        '<span class="tok-keyword">$1</span>',
-      )
-      .replace(/\b(string|int|bool|error|map|context|http)\b/g, '<span class="tok-type">$1</span>')
-      .replace(/\b([A-Za-z_][A-Za-z0-9_]*)\s*(?=\()/g, '<span class="tok-func">$1</span>');
-    return protectedTokens.restore(highlighted);
-  };
+  const goTokens = /(?<string>\x60[^\x60]*\x60?|"[^"\n]*"?|'[^'\n]*'?)|(?<comment>\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|(?<keyword>\b(?:package|import|func|type|struct|return|if|else|defer|var|const|nil|for|range)\b)|(?<type>\b(?:string|int|bool|error|map|context|http)\b)|(?<func>\b[A-Za-z_]\w*(?=[ \t]*\())/g;
+
+  function highlightGo(raw) {
+    const fragment = document.createDocumentFragment();
+    appendTokens(fragment, raw, goTokens);
+    return fragment;
+  }
 
   const pythonTokens = /(?<string>"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|"(?:\\[^\n]|[^"\\\n])*"?|'(?:\\[^\n]|[^'\\\n])*'?)|(?<comment>#[^\n]*)|(?<keyword>\b(?:for|if|else|elif|return|in|def|class|import|from|try|except|continue|None|True|False)\b)|(?<func>\b[A-Za-z_]\w*(?=[ \t]*\())/g;
   const yamlValues = /(?<string>"(?:\\.|[^"\\])*"|'(?:''|[^'])*'|(?:https?|catalog):\/\/[^\s'"]+)|(?<value>\b(?:true|false|null)\b)|(?<comment>(?<!\S)#[^\n]*)/g;
@@ -118,16 +111,12 @@
     return protectedTokens.restore(highlighted);
   };
 
-  const highlighters = {
-    go: highlightGo,
-    shell: highlightShell,
-  };
-
   function render(block, raw, language) {
     block.classList.add(`language-${language}`);
     if (language === "python") block.replaceChildren(highlightPython(raw));
     else if (language === "yaml") block.replaceChildren(highlightYaml(raw));
-    else block.innerHTML = highlighters[language](raw);
+    else if (language === "go") block.replaceChildren(highlightGo(raw));
+    else block.innerHTML = highlightShell(raw);
   }
 
   window.rcSyntax = { render };
