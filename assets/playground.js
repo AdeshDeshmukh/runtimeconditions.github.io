@@ -1,4 +1,4 @@
-const profilerUrl = "https://runtimeconditions.io/wasm/python/v0.7.0/profiler.js";
+const profilerUrl = "https://runtimeconditions.io/wasm/python/latest/profiler.js";
 
 const form = document.querySelector("#playground-form");
 const sourceInput = document.querySelector("#python-source");
